@@ -1,4 +1,4 @@
-apiVersion: extensions/v1beta1
+apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: airflow-ingress
@@ -12,7 +12,10 @@ spec:
   rules:
     - http:
         paths:
-          - path: /airflow-dev/*
+          - path: /
+            pathType: Prefix
             backend:
-              serviceName: airflow-webserver
-              servicePort: 8080
+              service:
+                name: airflow-webserver
+                port:
+                  number: 8080

@@ -10,5 +10,5 @@ spec:
       protocol: TCP
   type: NodePort
   selector:
-    component: webserver
+    component: api-server
     release: airflow-dev
