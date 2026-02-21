@@ -12,7 +12,7 @@ spec:
   rules:
     - http:
         paths:
-          - path: /
+          - path: /airflow-dev
             pathType: Prefix
             backend:
               service:

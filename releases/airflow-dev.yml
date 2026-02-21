@@ -6,6 +6,10 @@ metadata:
 spec:
   interval: 30s
   releaseName: airflow-dev
+  timeout: 10m
+  upgrade:
+    remediation:
+      retries: 3
   chart:
     spec:
       chart: airflow
@@ -31,14 +35,9 @@ spec:
       - name: "AIRFLOW__KUBERNETES_EXECUTOR__WORKER_CONTAINER_TAG"
         value: "dev-latest"
       - name: "AIRFLOW__WEBSERVER__BASE_URL"
-        value: "http://localhost:8080/airflow-dev/"
+        value: "http://localhost:8080/airflow-dev"
     executor: "KubernetesExecutor"
     createUserJob:
       useHelmHooks: false
     migrateDatabaseJob:
       useHelmHooks: false
-    ingress:
-      enabled: true
-      web:
-        path: "airflow-dev"
-    
