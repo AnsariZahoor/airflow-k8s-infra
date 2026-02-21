@@ -126,36 +126,6 @@ jobs:
           cache-to: type=gha,mode=max
           provenance: false
 
-  update-manifests:
-    needs: [set-env, build]
-    if: github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Update image tag in release
-        env:
-          ENV: ${{ needs.set-env.outputs.environment }}
-          SHORT_SHA: ${{ needs.set-env.outputs.short_sha }}
-        run: |
-          RELEASE_FILE="releases/airflow-${ENV}.yml"
-
-          if [[ ! -f "${RELEASE_FILE}" ]]; then
-            echo "::warning::${RELEASE_FILE} not found, skipping"
-            exit 0
-          fi
-
-          sed -i "s|^\(\s*tag:\s*\)\".*\"|\1\"${SHORT_SHA}\"|" "${RELEASE_FILE}"
-          sed -i "/AIRFLOW__KUBERNETES_EXECUTOR__WORKER_CONTAINER_TAG/{n;s|^\(\s*value:\s*\)\".*\"|\1\"${SHORT_SHA}\"|}" "${RELEASE_FILE}"
-
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add "${RELEASE_FILE}"
-          git diff --cached --quiet && echo "No tag changes" && exit 0
-          git commit -m "ci: update ${ENV} image tag to ${SHORT_SHA} [skip ci]"
-          git push
-
   summary:
     needs: [set-env, build]
     if: always() && needs.build.result == 'success'
