@@ -15,18 +15,18 @@ spec:
         name: apache-airflow
         namespace: flux-system
   values:
-    defaultAirflowTag: "3.1.7"
-    airflowVersion: "3.1.7"
+    images:airflow:repository: "860201979633.dkr.ecr.ap-south-1.amazonaws.com/airflow-dags"
+    images:airflow:tag: "37980d3"
     fernetKey: "zTxhk7FuGqQVPZVoukLn5bGWOrgHzhQnBnaqAItcZGI="
     env:
-      - name: "AIRFLOW__CORE__LOAD_EXAMPLES"
-        value: "False"
+      - name: "AIRFLOW__KUBERNETES__DAGS_IN_IMAGE"
+        value: "True"
       - name: "AIRFLOW__KUBERNETES_EXECUTOR__NAMESPACE"
         value: "dev"
       - name: "AIRFLOW__KUBERNETES_EXECUTOR__WORKER_CONTAINER_REPOSITORY"
-        value: "apache/airflow"
+        value: "860201979633.dkr.ecr.ap-south-1.amazonaws.com/airflow-dags"
       - name: "AIRFLOW__KUBERNETES_EXECUTOR__WORKER_CONTAINER_TAG"
-        value: "slim-3.1.7-python3.13"
+        value: "37980d3"
     executor: "KubernetesExecutor"
     createUserJob:
       useHelmHooks: false
