@@ -39,6 +39,12 @@ spec:
       - name: "AIRFLOW__WORKERS__EXECUTION_API_SERVER_URL"
         value: "http://airflow-dev-api-server.dev.svc.cluster.local:8080/airflow-dev/execution/"
     executor: "KubernetesExecutor"
+    workers:
+      env:
+        - name: "AIRFLOW__WORKERS__EXECUTION_API_SERVER_URL"
+          value: "http://airflow-dev-api-server.dev.svc.cluster.local:8080/airflow-dev/execution/"
+        - name: "AIRFLOW__WEBSERVER__BASE_URL"
+          value: "http://k8s-airflowshared-b5d50270e5-1086716109.ap-south-1.elb.amazonaws.com/airflow-dev"
     createUserJob:
       useHelmHooks: false
     migrateDatabaseJob:
