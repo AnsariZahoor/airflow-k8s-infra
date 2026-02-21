@@ -19,6 +19,7 @@ spec:
       airflow:
         repository: "860201979633.dkr.ecr.ap-south-1.amazonaws.com/airflow-dags"
         tag: "dev-latest"
+        pullPolicy: "Always"
     fernetKey: "zTxhk7FuGqQVPZVoukLn5bGWOrgHzhQnBnaqAItcZGI="
     env:
       - name: "AIRFLOW__KUBERNETES__DAGS_IN_IMAGE"
