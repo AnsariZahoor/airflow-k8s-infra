@@ -5,12 +5,14 @@ on:
     branches: [main, staging, dev]
     paths:
       - "dags/**"
+      - "tests/**"
       - "Dockerfile"
       - "requirements.txt"
   pull_request:
     branches: [main]
     paths:
       - "dags/**"
+      - "tests/**"
       - "Dockerfile"
       - "requirements.txt"
   workflow_dispatch:
@@ -49,8 +51,27 @@ jobs:
           echo "environment=${ENV}" >> "$GITHUB_OUTPUT"
           echo "Resolved environment: **${ENV}**" >> "$GITHUB_STEP_SUMMARY"
 
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt
+          pip install apache-airflow==3.1.7 pytest
+
+      - name: Run tests
+        run: pytest -v
+
   build-and-push:
-    needs: set-env
+    needs: [set-env, test]
     runs-on: ubuntu-latest
     environment: ${{ needs.set-env.outputs.environment }}
     steps:
@@ -106,3 +127,44 @@ jobs:
           echo "- **Image:** \`${{ steps.meta.outputs.image }}\`" >> "$GITHUB_STEP_SUMMARY"
           echo "- **Tags:** \`${ENV}-${{ steps.meta.outputs.short_sha }}\`, \`${ENV}-latest\`" >> "$GITHUB_STEP_SUMMARY"
           echo "- **Pushed:** \`${{ github.event_name != 'pull_request' }}\`" >> "$GITHUB_STEP_SUMMARY"
+
+  update-manifests:
+    needs: [set-env, build-and-push]
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    env:
+      ENV: ${{ needs.set-env.outputs.environment }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+
+      - name: Update image tag in HelmRelease
+        run: |
+          SHORT_SHA="${GITHUB_SHA:0:7}"
+          RELEASE_FILE="releases/airflow-${ENV}.yml"
+
+          if [[ ! -f "${RELEASE_FILE}" ]]; then
+            echo "::warning::${RELEASE_FILE} not found, skipping manifest update"
+            exit 0
+          fi
+
+          # Update images.airflow.tag
+          sed -i "s|^\(\s*tag:\s*\)\".*\"|\1\"${SHORT_SHA}\"|" "${RELEASE_FILE}"
+
+          # Update WORKER_CONTAINER_TAG env var value
+          sed -i "/AIRFLOW__KUBERNETES_EXECUTOR__WORKER_CONTAINER_TAG/{n;s|^\(\s*value:\s*\)\".*\"|\1\"${SHORT_SHA}\"|}" "${RELEASE_FILE}"
+
+          echo "Updated ${RELEASE_FILE} to tag: ${SHORT_SHA}"
+          cat "${RELEASE_FILE}"
+
+      - name: Commit and push
+        run: |
+          SHORT_SHA="${GITHUB_SHA:0:7}"
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add "releases/airflow-${ENV}.yml"
+          git diff --cached --quiet && echo "No changes to commit" && exit 0
+          git commit -m "ci: update ${ENV} airflow image tag to ${SHORT_SHA}"
+          git push
