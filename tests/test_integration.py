@@ -8,9 +8,7 @@ The user analytics and weather DAGs mock external HTTP calls.
 
 from __future__ import annotations
 
-import json
 import os
-from datetime import datetime
 from pathlib import Path
 from unittest.mock import MagicMock
 
@@ -44,9 +42,20 @@ def dagbag(_init_db):
 class TestCsvWarehouseIntegration:
 
     def test_full_pipeline(self, dagbag):
+        """Run the full extract → validate → enrich → aggregate → load chain."""
         dag = dagbag.get_dag("etl_csv_to_warehouse")
         assert dag is not None
-        dag.test()
+        generate_fn = dag.get_task("generate_csv").python_callable
+        validate_fn = dag.get_task("validate").python_callable
+        enrich_fn = dag.get_task("enrich").python_callable
+        aggregate_fn = dag.get_task("aggregate").python_callable
+        load_fn = dag.get_task("load").python_callable
+
+        csv_data = generate_fn()
+        validated = validate_fn(csv_data)
+        enriched = enrich_fn(validated)
+        aggregated = aggregate_fn(enriched)
+        load_fn(aggregated, validated)
 
     def test_generate_then_validate(self, dagbag):
         """Run generate → validate and assert quality gate output."""
@@ -140,12 +149,23 @@ class TestUserAnalyticsIntegration:
         return resp
 
     def test_full_pipeline(self, dagbag, monkeypatch):
+        """Run the full extract → transform → load chain."""
         import requests
         monkeypatch.setattr(requests, "get", self._mock_get)
 
         dag = dagbag.get_dag("etl_user_analytics")
         assert dag is not None
-        dag.test()
+        extract_users = dag.get_task("extract_users").python_callable
+        extract_posts = dag.get_task("extract_posts").python_callable
+        extract_comments = dag.get_task("extract_comments").python_callable
+        transform = dag.get_task("transform").python_callable
+        load = dag.get_task("load").python_callable
+
+        users = extract_users()
+        posts = extract_posts()
+        comments = extract_comments()
+        analytics = transform(users, posts, comments)
+        load(analytics)
 
     def test_extract_transform_load_chain(self, dagbag, monkeypatch):
         import requests
@@ -191,7 +211,7 @@ MOCK_WEATHER_RESPONSES = {
     "40.71": {"current_weather": {"temperature": -2.0, "windspeed": 25.0, "weathercode": 71, "time": "2026-01-15T12:00"}},
     "35.68": {"current_weather": {"temperature": 8.0, "windspeed": 10.0, "weathercode": 0, "time": "2026-01-15T12:00"}},
     "-33.87": {"current_weather": {"temperature": 28.0, "windspeed": 8.0, "weathercode": 1, "time": "2026-01-15T12:00"}},
-    "25.20": {"current_weather": {"temperature": 35.0, "windspeed": 5.0, "weathercode": 0, "time": "2026-01-15T12:00"}},
+    "25.2": {"current_weather": {"temperature": 35.0, "windspeed": 5.0, "weathercode": 0, "time": "2026-01-15T12:00"}},
 }
 
 

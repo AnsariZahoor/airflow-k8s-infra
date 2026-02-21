@@ -14,8 +14,7 @@ import logging
 import random
 from datetime import datetime, timedelta
 
-from airflow.decorators import dag, task
-from airflow.operators.empty import EmptyOperator
+from airflow.sdk import dag, task
 
 logger = logging.getLogger(__name__)
 

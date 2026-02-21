@@ -35,6 +35,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       environment: ${{ steps.resolve.outputs.environment }}
+      short_sha: ${{ steps.resolve.outputs.short_sha }}
     steps:
       - name: Resolve environment
         id: resolve
@@ -48,8 +49,10 @@ jobs:
           else
             ENV="dev"
           fi
+          SHORT_SHA="${GITHUB_SHA:0:7}"
           echo "environment=${ENV}" >> "$GITHUB_OUTPUT"
-          echo "Resolved environment: **${ENV}**" >> "$GITHUB_STEP_SUMMARY"
+          echo "short_sha=${SHORT_SHA}" >> "$GITHUB_OUTPUT"
+          echo "Resolved environment: **${ENV}** | SHA: \`${SHORT_SHA}\`" >> "$GITHUB_STEP_SUMMARY"
 
   test:
     runs-on: ubuntu-latest
@@ -70,10 +73,15 @@ jobs:
       - name: Run tests
         run: pytest -v
 
-  build-and-push:
+  build:
     needs: [set-env, test]
     runs-on: ubuntu-latest
     environment: ${{ needs.set-env.outputs.environment }}
+    outputs:
+      image: ${{ steps.meta.outputs.image }}
+      env_sha_tag: ${{ steps.meta.outputs.env_sha_tag }}
+      env_latest_tag: ${{ steps.meta.outputs.env_latest_tag }}
+      sha_tag: ${{ steps.meta.outputs.sha_tag }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -93,15 +101,14 @@ jobs:
         id: meta
         env:
           ENV: ${{ needs.set-env.outputs.environment }}
+          SHORT_SHA: ${{ needs.set-env.outputs.short_sha }}
         run: |
           REGISTRY="${{ steps.ecr-login.outputs.registry }}"
           IMAGE="${REGISTRY}/${{ env.ECR_REPOSITORY }}"
-          SHORT_SHA="${GITHUB_SHA:0:7}"
           echo "image=${IMAGE}" >> "$GITHUB_OUTPUT"
           echo "env_sha_tag=${IMAGE}:${ENV}-${SHORT_SHA}" >> "$GITHUB_OUTPUT"
           echo "env_latest_tag=${IMAGE}:${ENV}-latest" >> "$GITHUB_OUTPUT"
           echo "sha_tag=${IMAGE}:${SHORT_SHA}" >> "$GITHUB_OUTPUT"
-          echo "short_sha=${SHORT_SHA}" >> "$GITHUB_OUTPUT"
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
@@ -119,12 +126,19 @@ jobs:
           cache-to: type=gha,mode=max
           provenance: false
 
-      - name: Update release manifest with new tag
-        if: github.event_name != 'pull_request'
+  update-manifests:
+    needs: [set-env, build]
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Update image tag in release
         env:
           ENV: ${{ needs.set-env.outputs.environment }}
+          SHORT_SHA: ${{ needs.set-env.outputs.short_sha }}
         run: |
-          SHORT_SHA="${GITHUB_SHA:0:7}"
           RELEASE_FILE="releases/airflow-${ENV}.yml"
 
           if [[ ! -f "${RELEASE_FILE}" ]]; then
@@ -142,11 +156,17 @@ jobs:
           git commit -m "ci: update ${ENV} image tag to ${SHORT_SHA} [skip ci]"
           git push
 
-      - name: Summary
+  summary:
+    needs: [set-env, build]
+    if: always() && needs.build.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Pipeline summary
         env:
           ENV: ${{ needs.set-env.outputs.environment }}
+          SHORT_SHA: ${{ needs.set-env.outputs.short_sha }}
+          IMAGE: ${{ needs.build.outputs.image }}
         run: |
           echo "### Airflow Image — ${ENV}" >> "$GITHUB_STEP_SUMMARY"
-          echo "- **Image:** \`${{ steps.meta.outputs.image }}\`" >> "$GITHUB_STEP_SUMMARY"
-          echo "- **Tags:** \`${ENV}-${{ steps.meta.outputs.short_sha }}\`, \`${ENV}-latest\`" >> "$GITHUB_STEP_SUMMARY"
-          echo "- **Pushed:** \`${{ github.event_name != 'pull_request' }}\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Image:** \`${IMAGE}\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Tags:** \`${ENV}-${SHORT_SHA}\`, \`${ENV}-latest\`, \`${SHORT_SHA}\`" >> "$GITHUB_STEP_SUMMARY"
