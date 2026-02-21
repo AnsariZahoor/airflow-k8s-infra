@@ -1,0 +1,14 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - flux-system
+  - namespaces/dev.yml
+  - namespaces/staging.yml
+  - namespaces/prod.yml
+  - sources/airflow-repo.yml
+  - sources/git-repo-dev.yml
+  - sources/git-repo-staging.yml
+  - sources/git-repo-prod.yml
+  - clusters/dev-kustomization.yml
+  - clusters/staging-kustomization.yml
+  - clusters/prod-kustomization.yml

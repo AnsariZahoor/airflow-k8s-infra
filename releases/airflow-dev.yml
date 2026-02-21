@@ -18,7 +18,7 @@ spec:
     images:
       airflow:
         repository: "860201979633.dkr.ecr.ap-south-1.amazonaws.com/airflow-dags"
-        tag: "37980d3"
+        tag: "dev-latest"
     fernetKey: "zTxhk7FuGqQVPZVoukLn5bGWOrgHzhQnBnaqAItcZGI="
     env:
       - name: "AIRFLOW__KUBERNETES__DAGS_IN_IMAGE"
@@ -28,7 +28,7 @@ spec:
       - name: "AIRFLOW__KUBERNETES_EXECUTOR__WORKER_CONTAINER_REPOSITORY"
         value: "860201979633.dkr.ecr.ap-south-1.amazonaws.com/airflow-dags"
       - name: "AIRFLOW__KUBERNETES_EXECUTOR__WORKER_CONTAINER_TAG"
-        value: "37980d3"
+        value: "dev-latest"
     executor: "KubernetesExecutor"
     createUserJob:
       useHelmHooks: false

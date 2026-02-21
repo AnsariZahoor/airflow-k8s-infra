@@ -119,6 +119,29 @@ jobs:
           cache-to: type=gha,mode=max
           provenance: false
 
+      - name: Update release manifest with new tag
+        if: github.event_name != 'pull_request'
+        env:
+          ENV: ${{ needs.set-env.outputs.environment }}
+        run: |
+          SHORT_SHA="${GITHUB_SHA:0:7}"
+          RELEASE_FILE="releases/airflow-${ENV}.yml"
+
+          if [[ ! -f "${RELEASE_FILE}" ]]; then
+            echo "::warning::${RELEASE_FILE} not found, skipping"
+            exit 0
+          fi
+
+          sed -i "s|^\(\s*tag:\s*\)\".*\"|\1\"${SHORT_SHA}\"|" "${RELEASE_FILE}"
+          sed -i "/AIRFLOW__KUBERNETES_EXECUTOR__WORKER_CONTAINER_TAG/{n;s|^\(\s*value:\s*\)\".*\"|\1\"${SHORT_SHA}\"|}" "${RELEASE_FILE}"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add "${RELEASE_FILE}"
+          git diff --cached --quiet && echo "No tag changes" && exit 0
+          git commit -m "ci: update ${ENV} image tag to ${SHORT_SHA} [skip ci]"
+          git push
+
       - name: Summary
         env:
           ENV: ${{ needs.set-env.outputs.environment }}
@@ -127,44 +150,3 @@ jobs:
           echo "- **Image:** \`${{ steps.meta.outputs.image }}\`" >> "$GITHUB_STEP_SUMMARY"
           echo "- **Tags:** \`${ENV}-${{ steps.meta.outputs.short_sha }}\`, \`${ENV}-latest\`" >> "$GITHUB_STEP_SUMMARY"
           echo "- **Pushed:** \`${{ github.event_name != 'pull_request' }}\`" >> "$GITHUB_STEP_SUMMARY"
-
-  update-manifests:
-    needs: [set-env, build-and-push]
-    if: github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
-    env:
-      ENV: ${{ needs.set-env.outputs.environment }}
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ github.ref }}
-
-      - name: Update image tag in HelmRelease
-        run: |
-          SHORT_SHA="${GITHUB_SHA:0:7}"
-          RELEASE_FILE="releases/airflow-${ENV}.yml"
-
-          if [[ ! -f "${RELEASE_FILE}" ]]; then
-            echo "::warning::${RELEASE_FILE} not found, skipping manifest update"
-            exit 0
-          fi
-
-          # Update images.airflow.tag
-          sed -i "s|^\(\s*tag:\s*\)\".*\"|\1\"${SHORT_SHA}\"|" "${RELEASE_FILE}"
-
-          # Update WORKER_CONTAINER_TAG env var value
-          sed -i "/AIRFLOW__KUBERNETES_EXECUTOR__WORKER_CONTAINER_TAG/{n;s|^\(\s*value:\s*\)\".*\"|\1\"${SHORT_SHA}\"|}" "${RELEASE_FILE}"
-
-          echo "Updated ${RELEASE_FILE} to tag: ${SHORT_SHA}"
-          cat "${RELEASE_FILE}"
-
-      - name: Commit and push
-        run: |
-          SHORT_SHA="${GITHUB_SHA:0:7}"
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add "releases/airflow-${ENV}.yml"
-          git diff --cached --quiet && echo "No changes to commit" && exit 0
-          git commit -m "ci: update ${ENV} airflow image tag to ${SHORT_SHA}"
-          git push

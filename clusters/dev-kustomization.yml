@@ -1,0 +1,27 @@
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: airflow-dev
+  namespace: flux-system
+spec:
+  interval: 5m
+  path: ./releases
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: airflow-infra-dev
+  targetNamespace: dev
+  namePrefix: ""
+  patches:
+    - patch: |
+        - op: replace
+          path: /metadata/name
+          value: airflow
+      target:
+        kind: HelmRelease
+        name: airflow
+  healthChecks:
+    - apiVersion: helm.toolkit.fluxcd.io/v2
+      kind: HelmRelease
+      name: airflow
+      namespace: dev
