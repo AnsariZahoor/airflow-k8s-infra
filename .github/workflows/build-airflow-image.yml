@@ -2,7 +2,7 @@ name: Build & Push Airflow Image
 
 on:
   push:
-    branches: [main, staging, prod]
+    branches: [main, staging, dev]
     paths:
       - "dags/**"
       - "Dockerfile"
@@ -39,7 +39,7 @@ jobs:
         run: |
           if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
             ENV="${{ inputs.environment }}"
-          elif [[ "${{ github.ref }}" == "refs/heads/prod" ]]; then
+          elif [[ "${{ github.ref }}" == "refs/heads/main" ]]; then
             ENV="prod"
           elif [[ "${{ github.ref }}" == "refs/heads/staging" ]]; then
             ENV="staging"
