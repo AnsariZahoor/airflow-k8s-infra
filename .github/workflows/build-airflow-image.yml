@@ -122,8 +122,7 @@ jobs:
             ${{ steps.meta.outputs.env_sha_tag }}
             ${{ steps.meta.outputs.env_latest_tag }}
             ${{ steps.meta.outputs.sha_tag }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          no-cache: true
           provenance: false
 
   summary:
