@@ -15,8 +15,10 @@ spec:
         name: apache-airflow
         namespace: flux-system
   values:
-    images:airflow:repository: "860201979633.dkr.ecr.ap-south-1.amazonaws.com/airflow-dags"
-    images:airflow:tag: "37980d3"
+    images:
+      airflow:
+        repository: "860201979633.dkr.ecr.ap-south-1.amazonaws.com/airflow-dags"
+        tag: "37980d3"
     fernetKey: "zTxhk7FuGqQVPZVoukLn5bGWOrgHzhQnBnaqAItcZGI="
     env:
       - name: "AIRFLOW__KUBERNETES__DAGS_IN_IMAGE"
