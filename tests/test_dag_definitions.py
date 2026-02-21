@@ -5,12 +5,16 @@ have correct structure, and follow project conventions.
 
 from __future__ import annotations
 
-import importlib
 import os
 import sys
 from pathlib import Path
 
 import pytest
+
+os.environ.setdefault("AIRFLOW_HOME", "/tmp/airflow_test")
+os.environ.setdefault("AIRFLOW__DATABASE__SQL_ALCHEMY_CONN", "sqlite:////tmp/airflow_test/airflow.db")
+os.environ.setdefault("AIRFLOW__CORE__LOAD_EXAMPLES", "False")
+
 from airflow.models import DagBag
 
 DAGS_DIR = str(Path(__file__).resolve().parent.parent / "dags")
@@ -21,9 +25,14 @@ EXPECTED_DAGS = {
 }
 
 
+@pytest.fixture(scope="module", autouse=True)
+def _init_airflow_db():
+    from airflow.utils.db import initdb
+    initdb()
+
+
 @pytest.fixture(scope="module")
-def dagbag():
-    os.environ.setdefault("AIRFLOW_HOME", "/tmp/airflow_test")
+def dagbag(_init_airflow_db):
     return DagBag(dag_folder=DAGS_DIR, include_examples=False)
 
 
