@@ -9,7 +9,7 @@ spec:
   chart:
     spec:
       chart: airflow
-      version: "1.7.0"
+      version: "1.19.0"
       sourceRef:
         kind: HelmRepository
         name: apache-airflow
@@ -26,7 +26,7 @@ spec:
       - name: "AIRFLOW__KUBERNETES_EXECUTOR__WORKER_CONTAINER_REPOSITORY"
         value: "apache/airflow"
       - name: "AIRFLOW__KUBERNETES_EXECUTOR__WORKER_CONTAINER_TAG"
-        value: "slim-2.5.1-python3.8"
+        value: "slim-3.1.7-python3.13"
     executor: "KubernetesExecutor"
     createUserJob:
       useHelmHooks: false
