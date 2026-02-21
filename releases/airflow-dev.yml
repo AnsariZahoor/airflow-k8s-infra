@@ -30,9 +30,15 @@ spec:
         value: "860201979633.dkr.ecr.ap-south-1.amazonaws.com/airflow-dags"
       - name: "AIRFLOW__KUBERNETES_EXECUTOR__WORKER_CONTAINER_TAG"
         value: "dev-latest"
+      - name: "AIRFLOW__WEBSERVER__BASE_URL"
+        value: "http://localhost:8080/airflow-dev/"
     executor: "KubernetesExecutor"
     createUserJob:
       useHelmHooks: false
     migrateDatabaseJob:
       useHelmHooks: false
+    ingress:
+      enabled: true
+      web:
+        path: "airflow-dev"
     
