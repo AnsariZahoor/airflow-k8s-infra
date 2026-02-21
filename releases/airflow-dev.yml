@@ -35,7 +35,7 @@ spec:
       - name: "AIRFLOW__KUBERNETES_EXECUTOR__WORKER_CONTAINER_TAG"
         value: "dev-latest"
       - name: "AIRFLOW__WEBSERVER__BASE_URL"
-        value: "http://k8s-dev-airflowi-c332a30030-69855696.ap-south-1.elb.amazonaws.com/airflow-dev"
+        value: "http://k8s-airflowshared-b5d50270e5-1086716109.ap-south-1.elb.amazonaws.com/airflow-dev"
     executor: "KubernetesExecutor"
     createUserJob:
       useHelmHooks: false
