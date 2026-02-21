@@ -1,4 +1,7 @@
 requests>=2.31,<3
 psycopg2-binary>=2.9,<3
 apache-airflow-providers-fab
+Flask-AppBuilder
+connexion[flask]<3
 cachetools
+flask-session
