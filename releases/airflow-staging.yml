@@ -1,34 +1,43 @@
-# apiVersion: helm.toolkit.fluxcd.io/v2
-# kind: HelmRelease
-# metadata:
-#   name: airflow
-#   namespace: staging
-# spec:
-#   interval: 30s
-#   releaseName: airflow-staging
-#   chart:
-#     spec:
-#       chart: airflow
-#       version: "1.19.0"
-#       sourceRef:
-#         kind: HelmRepository
-#         name: apache-airflow
-#         namespace: flux-system
-#   values:
-#     defaultAirflowTag: "3.1.7"
-#     airflowVersion: "3.1.7"
-#     fernetKey: "zTxhk7FuGqQVPZVoukLn5bGWOrgHzhQnBnaqAItcZGI="
-#     env:
-#       - name: "AIRFLOW__CORE__LOAD_EXAMPLES"
-#         value: "False"
-#       - name: "AIRFLOW__KUBERNETES_EXECUTOR__NAMESPACE"
-#         value: "staging"
-#       - name: "AIRFLOW__KUBERNETES_EXECUTOR__WORKER_CONTAINER_REPOSITORY"
-#         value: "apache/airflow"
-#       - name: "AIRFLOW__KUBERNETES_EXECUTOR__WORKER_CONTAINER_TAG"
-#         value: "slim-3.1.7-python3.13"
-#     executor: "KubernetesExecutor"
-#     createUserJob:
-#       useHelmHooks: false
-#     migrateDatabaseJob:
-#       useHelmHooks: false
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: airflow
+  namespace: staging
+spec:
+  interval: 30s
+  releaseName: airflow-staging
+  timeout: 10m
+  upgrade:
+    remediation:
+      retries: 3
+  chart:
+    spec:
+      chart: airflow
+      version: "1.19.0"
+      sourceRef:
+        kind: HelmRepository
+        name: apache-airflow
+        namespace: flux-system
+  values:
+    images:
+      airflow:
+        repository: "860201979633.dkr.ecr.ap-south-1.amazonaws.com/airflow-dags"
+        tag: "staging-latest"
+        pullPolicy: "Always"
+    fernetKey: "zTxhk7FuGqQVPZVoukLn5bGWOrgHzhQnBnaqAItcZGI="
+    env:
+      - name: "AIRFLOW__KUBERNETES__DAGS_IN_IMAGE"
+        value: "True"
+      - name: "AIRFLOW__KUBERNETES_EXECUTOR__NAMESPACE"
+        value: "staging"
+      - name: "AIRFLOW__KUBERNETES_EXECUTOR__WORKER_CONTAINER_REPOSITORY"
+        value: "860201979633.dkr.ecr.ap-south-1.amazonaws.com/airflow-dags"
+      - name: "AIRFLOW__KUBERNETES_EXECUTOR__WORKER_CONTAINER_TAG"
+        value: "staging-latest"
+      - name: "AIRFLOW__WEBSERVER__BASE_URL"
+        value: "http://k8s-dev-airflowi-c332a30030-69855696.ap-south-1.elb.amazonaws.com/airflow-staging"
+    executor: "KubernetesExecutor"
+    createUserJob:
+      useHelmHooks: false
+    migrateDatabaseJob:
+      useHelmHooks: false
